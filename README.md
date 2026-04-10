@@ -1,6 +1,6 @@
 # NorthStar Secure Insurance Platform
 
-NorthStar Insurance & Financial Services is a secure full-stack insurance platform built for the Modern Web Technologies Lab 8-9 specification.
+NorthStar Insurance & Financial Services is a secure full-stack insurance platform built for the Modern Web Technologies Lab 10 specification.
 
 ## Included Features
 
@@ -16,11 +16,73 @@ NorthStar Insurance & Financial Services is a secure full-stack insurance platfo
 ## Project Structure
 
 ```text
-lab8-9/
+lab 10/
   backend/
   frontend/
+  keycloak/
   docs/
 ```
+
+## Lab 10 Docker Deployment (Backend + Frontend + MongoDB + Keycloak)
+
+### Prerequisites
+
+- Docker Desktop installed and running
+- Ports `3000`, `4000`, `8080`, and `27017` available
+
+### Start All Containers
+
+Run from project root:
+
+```powershell
+docker compose up --build -d
+```
+
+### Stop Containers
+
+```powershell
+docker compose down
+```
+
+To also remove MongoDB persisted volume:
+
+```powershell
+docker compose down -v
+```
+
+### Service URLs
+
+- Frontend: `http://localhost:3000`
+- Backend API: `http://localhost:4000`
+- Backend health + integration status: `http://localhost:4000/api/health`
+- Keycloak: `http://localhost:8080`
+- MongoDB: `mongodb://admin:admin123@localhost:27017/insurance?authSource=admin`
+
+### Default Container Credentials
+
+- MongoDB root user: `admin`
+- MongoDB root password: `admin123`
+- Keycloak admin username: `admin`
+- Keycloak admin password: `admin123`
+
+### Keycloak Realm Import
+
+Keycloak auto-imports the realm file at startup:
+
+- `keycloak/realm-insurance.json`
+
+Imported realm and clients:
+
+- Realm: `insurance-platform`
+- Public client: `insurance-frontend`
+- Confidential client: `insurance-backend` (secret: `backend-client-secret`)
+
+### Container Integrations Implemented
+
+- Frontend container calls backend via `NEXT_PUBLIC_API_URL` (host access URL).
+- Backend container integrates with MongoDB using `MONGODB_URI`.
+- Backend container checks Keycloak realm OpenID configuration using `KEYCLOAK_BASE_URL` + `KEYCLOAK_REALM`.
+- Health endpoint reports infrastructure state in `infrastructure.mongodb` and `infrastructure.keycloak`.
 
 ## Sample Users
 
@@ -73,15 +135,4 @@ Frontend URL: `https://localhost:3000`
 - Admins can create users, activate or deactivate accounts, and assign roles.
 - Customers can access only their own policies, claims, amendments, and reductions.
 
-## Deliverable Documents
 
-- [Expected Deliverables](/c:/Users/silya/OneDrive/Desktop/modern%20web/lab8-9/docs/EXPECTED_DELIVERABLES.md)
-- [Submission Guidelines](/c:/Users/silya/OneDrive/Desktop/modern%20web/lab8-9/docs/SUBMISSION_GUIDELINES.md)
-- [Required Test Scenarios](/c:/Users/silya/OneDrive/Desktop/modern%20web/lab8-9/docs/TEST_SCENARIOS.md)
-- [Lab Report](/c:/Users/silya/OneDrive/Desktop/modern%20web/lab8-9/docs/LAB_REPORT.md)
-- [Screenshot Tracker](/c:/Users/silya/OneDrive/Desktop/modern%20web/lab8-9/docs/screenshots/README.md)
-
-## Notes
-
-- The project uses in-memory data for demo purposes, so data resets when the backend restarts.
-- Do not commit actual `.env`, `.env.local`, or secret certificate files.

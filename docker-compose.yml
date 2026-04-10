@@ -1,0 +1,81 @@
+name: lab10
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: insurance-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: insurance
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "mongodb://admin:admin123@localhost:27017/admin", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0
+    container_name: insurance-keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm", "--http-port=8080"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./keycloak/realm-insurance.json:/opt/keycloak/data/import/realm-insurance.json:ro
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: insurance-backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    environment:
+      PORT: 4000
+      USE_HTTPS: "false"
+      JWT_SECRET: lab10-docker-secret
+      JWT_EXPIRES_IN: 2h
+      FRONTEND_URLS: http://localhost:3000,http://frontend:3000
+      HTTPS_KEY_PATH: ./certs/server.key
+      HTTPS_CERT_PATH: ./certs/server.crt
+      MONGODB_URI: mongodb://admin:admin123@mongo:27017/insurance?authSource=admin
+      MONGODB_DB_NAME: insurance
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      KEYCLOAK_REALM: insurance-platform
+      KEYCLOAK_CLIENT_ID: insurance-backend
+      KEYCLOAK_CLIENT_SECRET: backend-client-secret
+    ports:
+      - "4000:4000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000/api
+    container_name: insurance-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongo-data:

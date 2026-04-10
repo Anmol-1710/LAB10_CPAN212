@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 import { env } from "./config/env.js";
+import { getInfrastructureHealth } from "./integrations/infrastructure.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
 import policyRoutes from "./routes/policyRoutes.js";
@@ -29,7 +30,7 @@ app.use(morgan("dev"));
 app.get("/", (_req, res) => {
   res.json({
     message: "NorthStar Insurance API is running.",
-    protocol: "https",
+    protocol: env.useHttps ? "https" : "http",
     availableRoutes: {
       health: "/api/health",
       login: "/api/auth/login",
@@ -38,11 +39,16 @@ app.get("/", (_req, res) => {
   });
 });
 
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "ok",
+app.get("/api/health", async (_req, res) => {
+  const infrastructure = await getInfrastructureHealth();
+  const mongoHealthy = !infrastructure.mongodb.configured || infrastructure.mongodb.connected;
+  const keycloakHealthy = !infrastructure.keycloak.configured || infrastructure.keycloak.reachable;
+
+  res.status(mongoHealthy && keycloakHealthy ? 200 : 503).json({
+    status: mongoHealthy && keycloakHealthy ? "ok" : "degraded",
     service: "NorthStar Insurance API",
-    protocol: "https"
+    protocol: env.useHttps ? "https" : "http",
+    infrastructure
   });
 });
 

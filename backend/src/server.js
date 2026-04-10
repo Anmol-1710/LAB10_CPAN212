@@ -1,10 +1,12 @@
 import fs from "fs";
+import http from "http";
 import https from "https";
 import path from "path";
 import { fileURLToPath } from "url";
 import selfsigned from "selfsigned";
 import { app } from "./app.js";
 import { env } from "./config/env.js";
+import { closeInfrastructureConnections, initializeInfrastructure } from "./integrations/infrastructure.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,16 +33,39 @@ const ensureDevCertificates = async () => {
   console.log("Generated development HTTPS certificates in backend/certs.");
 };
 
-await ensureDevCertificates();
+await initializeInfrastructure();
 
-https
-  .createServer(
-    {
-      key: fs.readFileSync(keyPath),
-      cert: fs.readFileSync(certPath)
-    },
-    app
-  )
-  .listen(env.port, () => {
-    console.log(`NorthStar Insurance API running at https://localhost:${env.port}`);
+if (env.useHttps) {
+  await ensureDevCertificates();
+}
+
+const server = env.useHttps
+  ? https.createServer(
+      {
+        key: fs.readFileSync(keyPath),
+        cert: fs.readFileSync(certPath)
+      },
+      app
+    )
+  : http.createServer(app);
+
+server.listen(env.port, () => {
+  const protocol = env.useHttps ? "https" : "http";
+  console.log(`NorthStar Insurance API running at ${protocol}://localhost:${env.port}`);
+});
+
+const shutdown = async (signal) => {
+  console.log(`${signal} received. Shutting down gracefully...`);
+  await closeInfrastructureConnections();
+  server.close(() => {
+    process.exit(0);
   });
+};
+
+process.on("SIGINT", () => {
+  shutdown("SIGINT");
+});
+
+process.on("SIGTERM", () => {
+  shutdown("SIGTERM");
+});

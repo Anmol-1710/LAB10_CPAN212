@@ -1,0 +1,55 @@
+{
+  "realm": "insurance-platform",
+  "enabled": true,
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "clients": [
+    {
+      "clientId": "insurance-frontend",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ]
+    },
+    {
+      "clientId": "insurance-backend",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "backend-client-secret",
+      "protocol": "openid-connect",
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "labadmin",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "labadmin@northstar.local",
+      "firstName": "Lab",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "LabAdmin123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "offline_access",
+        "uma_authorization"
+      ]
+    }
+  ]
+}
